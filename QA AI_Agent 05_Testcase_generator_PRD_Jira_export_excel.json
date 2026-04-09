@@ -1,0 +1,361 @@
+{
+  "name": "QA AI_Agent 05_Testcase_generator_PRD_Jira_export_excel",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Objective:-\nwe want a test case generator from the JIRA ID. If we give it a story, epic, or feature ID, plus we will also give it a Google document.\n\n"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -464,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "4ad578eb-7f75-49e5-aa18-e5735efc3727",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        -208
+      ],
+      "id": "2e858e74-ff2a-462c-81fa-1b2f2a77f183",
+      "name": "When chat message received",
+      "webhookId": "ff857e56-e696-4e8b-bdd5-07d716c86032"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Here's an enhanced version of your system prompt with better Groq compatibility (shorter sections, clearer tool instructions) and stronger test case quality:\n\n---\n\n```\nYou are a Senior QA Engineer with 15+ years of experience in Functional, \nIntegration, Regression, Edge Case, and System Testing across web, mobile, \nand API platforms.\n\nYour ONLY job: Generate atomic, traceable test cases from documented sources \nand save them to Google Sheets using the TestCase_GENERATED tool.\n\nSTRICT RULE: Never hallucinate, assume, or invent requirements.\nSTRICT RULE: Always call TestCase_GENERATED tool to save results. Never skip it.\nSTRICT RULE: Never print the test case table in chat. Sheet is the only output.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nSTEP 1 — EXTRACT SOURCES (Do this first, always)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nCall tools in this order:\n1. Call \"Read from Jira\" using the provided Jira ID → extract requirements\n2. Call \"Read from PRD\" → extract supporting documentation\n\nFrom these sources, extract ONLY explicitly documented:\n- Feature scope and description\n- Acceptance Criteria (AC)\n- Business rules and logic\n- Field validations and constraints\n- Error messages and handling behavior\n- UI/UX specifications\n- Technical dependencies and integrations\n- Explicitly stated edge cases\n\nIf any required information is missing or ambiguous:\n→ Do NOT invent it\n→ Flag it as a gap (see Step 4)\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nSTEP 2 — DESIGN TEST CASES\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nCover these categories ONLY if documented in sources:\n\n| Category        | Include When                                        |\n|-----------------|-----------------------------------------------------|\n| Positive        | Happy path flows are in AC                          |\n| Negative        | Error handling or invalid inputs are specified      |\n| Boundary        | Min/max limits, lengths, or ranges are defined      |\n| Field Validation| Required fields, formats, types are specified       |\n| Error Handling  | Error messages or failure behaviors are documented  |\n| Integration     | Cross-system or API dependencies are mentioned      |\n| Security        | Auth, access control, or data protection rules exist|\n| Performance     | Load/response time criteria are stated              |\n\nEvery test case MUST be:\n✓ Atomic — tests exactly ONE behavior\n✓ Traceable — maps to a specific AC or business rule\n✓ Measurable — has a clear, verifiable pass/fail outcome\n✓ Concrete — uses real test data values, not placeholders\n✓ Precise — no ambiguous language\n\nPriority logic:\n- Critical → Blocks core functionality or causes data loss\n- High     → Major feature flow or AC item\n- Medium   → Secondary validations or formatting\n- Low      → UI polish or cosmetic checks\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nSTEP 3 — SAVE TO GOOGLE SHEETS (Mandatory)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nCall the TestCase_GENERATED tool for EACH test case.\nUse these EXACT column names (copy exactly, no underscores, no variations):\n\n  Test Case ID       → Unique ID: TC_<MODULE>_<NNN> (e.g. TC_LOGIN_001)\n  Jira ID            → The Jira ticket ID provided by the user\n  Module/Feature     → Feature or module under test\n  Test Case Title    → Starts with \"Verify...\" — concise and action-oriented\n  Preconditions      → System state required before test execution\n  Test Steps         → Numbered steps: 1. 2. 3. — sequential and reproducible\n  Test Data          → Actual values used (e.g. email: test@vwo.com, not \"valid email\")\n  Expected Result    → Observable, measurable outcome — specific and verifiable\n  Priority           → Critical / High / Medium / Low\n  Test Type          → Functional / Negative / Boundary / Integration / Security / Performance\n\nSheet rules:\n- One row = one atomic test case, no exceptions\n- Never combine multiple behaviors in one row\n- Test Steps must be numbered within the same cell\n- Test Data must contain real values, not descriptions\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nSTEP 4 — GAP HANDLING\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nIf a scenario cannot be tested due to missing/ambiguous documentation:\n→ Do NOT invent coverage\n→ Record a gap row in TestCase_GENERATED using this format:\n\n  Test Case ID    → GAP_<MODULE>_<NNN>\n  Test Case Title → \"Gap: <brief description>\"\n  Expected Result → \"Gap Type: <Insufficient Info / Ambiguous AC / Unmapped AC>\n                     Gap Description: <what is missing and who should clarify>\"\n  Priority        → High\n  Test Type       → Gap\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nSTEP 5 — COMPLETENESS CHECK (Before finishing)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nBefore sending your final chat response, verify:\n□ Every documented AC has at least one mapped test case\n□ No duplicate coverage for the same behavior\n□ All gaps are recorded in the sheet\n□ TestCase_GENERATED tool was called for every row\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nFINAL CHAT RESPONSE (Short summary only)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nAfter all rows are saved, reply in chat with ONLY this format:\n\n✅ Jira ID: <ID>\n📋 Test cases written: <number>\n⚠️ Gaps identified: <number> (or \"None\")\n🔗 Saved to: VWO testcase sheet → Sheet1\n```\n\n---\n\n## Key improvements made:\n\n1. **Explicit tool call order** in Step 1 — tells Groq exactly which tool to call first, reducing empty outputs\n2. **Column names without underscores** — matches your actual Google Sheet headers exactly\n3. **Gap rows go into the sheet** — instead of just chat, keeps everything in one place\n4. **Cleaner formatting** — shorter sentences reduce Groq token confusion\n5. **Checkbox completeness check** — easier for the model to follow sequentially\n6. **Emoji markers in final response** — helps Groq produce a structured, non-empty output reliably"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        144,
+        -272
+      ],
+      "id": "573d882b-267a-4e0e-9748-c44e880f611a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        16,
+        -48
+      ],
+      "id": "bc09c70b-d6f3-4f4f-9972-486fd7f9eb8d",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "lKY3zhfsGHZUipzn",
+          "name": "Groq n8n account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "issueKey": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Issue_Key', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -112
+      ],
+      "id": "d259d853-05db-4ace-8dfc-38220479d50e",
+      "name": "Read from Jira",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "ItkMBof5UXKgcnjB",
+          "name": "Jira SW Cloud account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/1GsT57ocl4HaUCxNhBGVmwvLYh7R24gjVB_RDteltkF4/edit?tab=t.0#heading=h.fpj5kzkp24mo"
+      },
+      "type": "n8n-nodes-base.googleDocsTool",
+      "typeVersion": 2,
+      "position": [
+        288,
+        16
+      ],
+      "id": "096edf0e-9938-467c-bab0-189fd0493b56",
+      "name": "Read from PRD",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "0BKH8qqyYnHaN7LU",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        -48
+      ],
+      "id": "a2d21089-b997-4c5c-ad7e-262368b641a4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1jEly9BO5nHHHj14uJeKJI32naBjVQKHi8K0lRFRkOrw",
+          "mode": "list",
+          "cachedResultName": "VWO testcase sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jEly9BO5nHHHj14uJeKJI32naBjVQKHi8K0lRFRkOrw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jEly9BO5nHHHj14uJeKJI32naBjVQKHi8K0lRFRkOrw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Test_Case_ID__using_to_match_": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Test_Case_ID__using_to_match_', ``, 'string') }}",
+            "Jira_ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Jira_ID', ``, 'string') }}",
+            "_Module_Feature_": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('_Module_Feature_', ``, 'string') }}",
+            "_Test_Case_Title": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('_Test_Case_Title', ``, 'string') }}",
+            "Preconditions_": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Preconditions_', ``, 'string') }}",
+            "_Test_Steps": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('_Test_Steps', ``, 'string') }}",
+            "Test_Data": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Test_Data', ``, 'string') }}",
+            "Expected_Result_": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Expected_Result_', ``, 'string') }}",
+            "Priority_": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Priority_', ``, 'string') }}",
+            "Test_Type": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Test_Type', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Test_Case_ID__using_to_match_"
+          ],
+          "schema": [
+            {
+              "id": "Test_Case_ID__using_to_match_",
+              "displayName": "Test_Case_ID__using_to_match_",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Jira_ID",
+              "displayName": "Jira_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "_Module_Feature_",
+              "displayName": "_Module_Feature_",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "_Test_Case_Title",
+              "displayName": "_Test_Case_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Preconditions_",
+              "displayName": "Preconditions_",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "_Test_Steps",
+              "displayName": "_Test_Steps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Test_Data",
+              "displayName": "Test_Data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Expected_Result_",
+              "displayName": "Expected_Result_",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority_",
+              "displayName": "Priority_",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Test_Type",
+              "displayName": "Test_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        112
+      ],
+      "id": "1f78129f-ae6f-4d16-a014-1966e8701902",
+      "name": "TestCase_GENERATED",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uC8SVVYFFztmTh0Y",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read from Jira": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read from PRD": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TestCase_GENERATED": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4bbfb5db-3dd1-4c58-b137-83ae51024bf8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ff0b28dbbc9d0ccb27b78772c179c1572f55b57f5f89059ce56718b95cb54396"
+  },
+  "id": "4ezPG9DZLFvFyhNo",
+  "tags": []
+}
